@@ -1,0 +1,57 @@
+name: e2e-android
+
+# Runs the containerized Android-emulator test suite (see e2e/) on a KVM runner.
+#
+# The suite passes iff each Maestro flow matches its EXPECTED outcome:
+#   - navigation-stress: the app SURVIVES repeated push/pop transitions with a
+#     BlurView mounted (regression guard for transition crashes).
+#   - blurtype-crash: the app CRASHES on <BlurView blurType="regular"> — the real
+#     documented bug margelo/react-native-blur#644 — proving the harness detects
+#     native Fabric crashes. If the library starts validating blurType this flow
+#     will stop crashing and the suite will go red, flagging the behavior change.
+# A red run means an expectation was violated; inspect the uploaded artifacts.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'android/**'
+      - 'e2e/**'
+      - '.github/workflows/e2e-android.yml'
+
+jobs:
+  blur-fabric-suite:
+    name: Blur Fabric e2e suite (Dockerized emulator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # GitHub-hosted ubuntu runners ship /dev/kvm but it needs group perms.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Build e2e image
+        run: DOCKER_BUILDKIT=1 docker build -f e2e/docker/Dockerfile -t rn-blur-e2e:latest .
+
+      - name: Run e2e suite
+        run: |
+          mkdir -p e2e/artifacts
+          docker run --rm \
+            --device /dev/kvm \
+            -v "${{ github.workspace }}/e2e/artifacts:/work/artifacts" \
+            rn-blur-e2e:latest
+
+      - name: Upload artifacts (logcat, Maestro report, screenshots)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-artifacts
+          path: e2e/artifacts/**
+          if-no-files-found: warn
+          retention-days: 14

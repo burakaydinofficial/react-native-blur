@@ -1,13 +1,8 @@
-buildscript {
-  repositories {
-      google()
-      mavenCentral()
-  }
-
-  dependencies {
-    classpath 'com.android.tools.build:gradle:3.5.3'
-  }
-}
+// The Android Gradle Plugin is provided by the consuming app's root project
+// (inherited by this library subproject through autolinking). Pinning a
+// hardcoded AGP version here breaks modern apps with the error "Using multiple
+// versions of the Android Gradle plugin in the same build is not allowed"
+// (e.g. React Native 0.79 ships AGP 8.x). See e2e/README.md.
 
 def isNewArchitectureEnabled() {
   return rootProject.hasProperty("newArchEnabled") &&  rootProject.getProperty("newArchEnabled") == "true"
@@ -126,9 +121,15 @@ repositories {
   }
 
   if (!found) {
-    throw new GradleException(
-      "${project.name}: unable to locate React Native android sources. " +
-      "Ensure you have you installed React Native as a dependency in your project and try again."
+    // React Native 0.71+ publishes the Android artifact ("com.facebook.react:react-android")
+    // to Maven Central and no longer ships a local maven repo under
+    // node_modules/react-native/android, so this lookup legitimately misses on
+    // modern apps. The app's React Native gradle plugin substitutes the
+    // dependency, so we only warn instead of failing the build. Older apps
+    // (e.g. the RN 0.70 example) still resolve via the local repo added above.
+    logger.warn(
+      "${project.name}: could not locate a local React Native android sources " +
+      "directory; assuming React Native is resolved from Maven Central."
     )
   }
 }

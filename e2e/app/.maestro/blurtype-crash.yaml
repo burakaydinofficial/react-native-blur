@@ -1,0 +1,25 @@
+# Deterministic crash repro for margelo/react-native-blur#644.
+#
+# Navigates from Home to a screen that mounts <BlurView blurType="regular">.
+# "regular" is iOS-only; on Android Fabric the native prop converter for the
+# AndroidBlurViewBlurType enum aborts the process (Fatal signal 6 / SIGABRT)
+# the moment the BlurView's props are committed during the push.
+#
+# Expected outcome: the app process dies during navigation. Maestro's launch
+# of the next step fails AND entrypoint.sh finds the SIGABRT in logcat -> the
+# harness reports RESULT: FAIL (crash reproduced). This flow exists to PROVE the
+# harness detects a real, documented crash in this library.
+appId: com.rnblurfabrice2e
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: "go-to-blurcrash"
+- tapOn:
+    id: "go-to-blurcrash"
+# If the library did NOT crash, this screen would be visible. We expect the app
+# to be dead before this succeeds; the wait gives the native abort time to fire.
+- extendedWaitUntil:
+    visible:
+      id: "blurcrash-screen"
+    timeout: 8000

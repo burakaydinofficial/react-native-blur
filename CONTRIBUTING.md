@@ -75,6 +75,25 @@ We use [TypeScript](https://www.typescriptlang.org/) for type checking, [ESLint]
 
 Our pre-commit hooks verify that the linter and tests pass when committing.
 
+### End-to-end tests (Android, Fabric)
+
+In addition to the Jest unit tests, there is a Dockerized Android-emulator e2e
+suite under [`e2e/`](./e2e) that runs the library under the **new architecture
+(Fabric)** with `react-native-screens` + `@react-navigation/native-stack`. It is
+fully pinned (RN 0.79.7, NDK 27, Maestro on a headless KVM emulator) so it runs
+identically on any Linux host with Docker and `/dev/kvm`:
+
+```sh
+npm run test:e2e:android
+```
+
+The suite runs two Maestro flows and passes iff each matches its expected
+outcome: a **navigation-stress** guard (the app must survive repeated push/pop
+transitions with a BlurView mounted) and a **blurtype-crash** repro (the app
+must crash on the documented `blurType="regular"` bug, proving crash detection
+works). See [`e2e/README.md`](./e2e/README.md) for the full design, pinned
+versions, findings, and CI workflow.
+
 ### Publishing to npm
 
 We use [release-it](https://github.com/release-it/release-it) to make it easier to publish new versions. It handles common tasks like bumping version based on semver, creating tags and releases etc.
@@ -96,6 +115,7 @@ The `package.json` file contains various scripts for common tasks:
 - `yarn example start`: start the Metro server for the example app.
 - `yarn example android`: run the example app on Android.
 - `yarn example ios`: run the example app on iOS.
+- `npm run test:e2e:android`: build and run the Dockerized Android-emulator e2e suite (see [`e2e/`](./e2e)).
 
 ### Sending a pull request
 

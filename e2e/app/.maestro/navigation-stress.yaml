@@ -1,0 +1,25 @@
+# Navigation-stress flow (regression guard — expected outcome: SURVIVE).
+#
+# Launches the app and starts an IN-APP loop that runs navigate('Blur') ->
+# goBack() 200 times (STRESS_ITERATIONS in App.tsx) with an 80ms dwell shorter
+# than the native-stack slide animation, so pops interrupt pushes. A child-less,
+# absolutely-positioned BlurView (the library's documented Android usage; it
+# attaches to the window root and re-blurs it via autoUpdate) is mounted/
+# unmounted on every cycle -- the transition scenario the task targets.
+#
+# The "stress-done" marker is rendered ABOVE the navigator, so it only appears if
+# the app survives all 200 transitions. If the app ever crashes mid-loop the
+# process dies, this assertion times out, and entrypoint.sh confirms the crash in
+# logcat (turning the guard red).
+appId: com.rnblurfabrice2e
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: "start-stress"
+- tapOn:
+    id: "start-stress"
+- extendedWaitUntil:
+    visible:
+      id: "stress-done"
+    timeout: 180000

@@ -1,0 +1,15 @@
+# Keep the e2e Docker build context small and reproducible. The image installs
+# JS deps (npm ci) and builds the APK from source, so no node_modules / build
+# outputs should ever be shipped into the context.
+.git
+.github
+**/node_modules
+lib
+example
+docs
+e2e/artifacts
+e2e/app/ios
+**/build
+**/.gradle
+**/.cxx
+**/*.log
